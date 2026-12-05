@@ -1,0 +1,45 @@
+name: Build APK Debug
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle 8.7
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+
+      - name: Build debug APK
+        shell: bash
+        run: gradle assembleDebug --console=plain --warning-mode=none 2>&1 | tee build.log
+
+      - name: Resumo do erro (aparece no topo da pagina da execucao)
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '## Erros do build'
+            echo '```'
+            grep -nE "^e: |What went wrong|Execution failed|Could not |Cannot |Duplicate |Manifest merger|error:|AAPT" build.log | head -50 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ofertazona-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
